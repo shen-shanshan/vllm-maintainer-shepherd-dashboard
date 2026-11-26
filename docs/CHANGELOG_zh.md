@@ -7,6 +7,12 @@
 
 ---
 
+## 2026-11-26
+
+- **新功能**：AI Review 新增默认报告来源 `vllm-vit-cg-pr-review`（`shen-shanshan/vllm-dev-skills` 中 `skills/vllm-vit-cg-pr-review/outputs/pr-{number}-review.md`，review ViT / encoder CUDA graph 相关 PR），并让报告来源按顺序决定优先级：同一个 PR 在多个来源都有报告时，面板和 `i` 只展示排在最前面的那份（默认 ViT CG review 优先于 ROCm review），面板标题下标出来源；排在前面的来源还在加载时先显示加载中，不会先闪出低优先级报告；所有来源都没有报告时列出全部来源。
+  - 兼容旧偏好：保存的报告来源如果还是旧的默认值（只有 ROCm review），加载时自动升级为新的默认列表；用户自定义过的来源列表保持不变。新增两个 fixture 覆盖这两种情况。
+  - 涉及文件：`app.js`、`tests/fixtures/v3-review-sources-old-default.json`、`tests/fixtures/v3-review-sources-custom.json`、`README.md`、`docs/guide_zh.md`
+
 ## 2026-10-25
 
 - **文档**：新增中文技术博客《vLLM 开源协作｜我的 AI-Native Maintainer 工作流》，介绍用 Pingboard 看板管理 PR、用 `vllm-rocm-pr-review` skill 生成 AI Review 报告，以及看板如何读取和展示报告；配两张流程图（附 Mermaid 源文件）。

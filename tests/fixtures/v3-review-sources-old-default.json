@@ -1,0 +1,67 @@
+{
+  "description": "Review sources saved as the old ROCm-only default are upgraded to the current defaults (ViT CG first).",
+  "login": "pingboard-tester",
+  "localStorage": {
+    "pingboard.githubToken": "test-token",
+    "pingboard.v3.pingboard-tester.board": {
+      "groups": [
+        {
+          "id": "g1",
+          "name": "Tracking",
+          "collapsed": false
+        }
+      ],
+      "pins": [
+        {
+          "key": "vllm-project/vllm#44394",
+          "repo": "vllm-project/vllm",
+          "number": 44394,
+          "group": "g1",
+          "addedAt": 1795680000000
+        }
+      ]
+    },
+    "pingboard.v3.pingboard-tester.prefs": {
+      "interval": 60,
+      "notify": false,
+      "defaultRepo": "vllm-project/vllm",
+      "boardWidth": 520,
+      "following": [],
+      "reviewSources": [
+        {
+          "label": "ROCm review",
+          "repo": "shen-shanshan/vllm-dev-skills",
+          "path": "skills/vllm-rocm-pr-review/outputs/pr-{number}-review.md",
+          "prRepo": "vllm-project/vllm"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "groups": [
+      "Tracking"
+    ],
+    "collapsed": [],
+    "pins": [
+      "vllm-project/vllm#44394 in Tracking"
+    ],
+    "prefs": {
+      "interval": 60,
+      "defaultRepo": "vllm-project/vllm",
+      "reviewSources": [
+        {
+          "label": "ViT CUDA graph review",
+          "repo": "shen-shanshan/vllm-dev-skills",
+          "path": "skills/vllm-vit-cg-pr-review/outputs/pr-{number}-review.md",
+          "prRepo": "vllm-project/vllm"
+        },
+        {
+          "label": "ROCm review",
+          "repo": "shen-shanshan/vllm-dev-skills",
+          "path": "skills/vllm-rocm-pr-review/outputs/pr-{number}-review.md",
+          "prRepo": "vllm-project/vllm"
+        }
+      ]
+    }
+  }
+}

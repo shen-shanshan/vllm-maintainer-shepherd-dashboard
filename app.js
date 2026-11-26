@@ -64,13 +64,22 @@ const THEMES = [
 const darkQuery = matchMedia("(prefers-color-scheme: dark)");
 
 /* AI review reports: Markdown files pushed to a GitHub repo, one per PR. `path` names the
-   file for a PR, with {number} in the file name; `prRepo` is the repo whose PRs they review. */
+   file for a PR, with {number} in the file name; `prRepo` is the repo whose PRs they review.
+   Order is priority: a PR with reports in several sources shows the first one. */
 const DEFAULT_REVIEW_SOURCES = [{
+  label: "ViT CUDA graph review",
+  repo: "shen-shanshan/vllm-dev-skills",
+  path: "skills/vllm-vit-cg-pr-review/outputs/pr-{number}-review.md",
+  prRepo: "vllm-project/vllm"
+}, {
   label: "ROCm review",
   repo: "shen-shanshan/vllm-dev-skills",
   path: "skills/vllm-rocm-pr-review/outputs/pr-{number}-review.md",
   prRepo: "vllm-project/vllm"
 }];
+/* Earlier default lists, as saved by Save in Settings; a saved list equal to one of them
+   was never customised, so it is upgraded to the current defaults on load. */
+const OLD_DEFAULT_REVIEW_SOURCES = [DEFAULT_REVIEW_SOURCES.slice(1)];
 const REVIEW_VERDICTS = {
   block: { text: "🔴 Block", tone: "bad" },
   "needs-work": { text: "⚠️ Needs work", tone: "warn" },
@@ -213,7 +222,7 @@ function loadUserState() {
     boardWidth: Number(prefs.boardWidth) || BOARD_WIDTH,
     defaultRepo: /^[\w.-]+\/[\w.-]+$/.test(prefs.defaultRepo || "") ? prefs.defaultRepo : DEFAULT_REPO,
     following: parseLogins(Array.isArray(prefs.following) ? prefs.following.join(" ") : ""),
-    reviewSources: cleanSources(prefs.reviewSources) || DEFAULT_REVIEW_SOURCES.map((source) => ({ ...source }))
+    reviewSources: upgradeSources(cleanSources(prefs.reviewSources)) || DEFAULT_REVIEW_SOURCES.map((source) => ({ ...source }))
   };
 
   state.board = cleanBoard(store.get(scopedKey("board"), null)) || { groups: [{ id: "g1", name: "Tracking", collapsed: false }], pins: [] };
@@ -773,6 +782,13 @@ function cleanSource(raw) {
 
 function cleanSources(raw) {
   return Array.isArray(raw) ? raw.map(cleanSource).filter(Boolean) : null;
+}
+
+/* A saved list that is still an old default becomes the current default (null keeps it unset). */
+function upgradeSources(sources) {
+  const same = (a, b) => a.length === b.length && a.every((source, i) => sourceKey(source) === sourceKey(b[i]) && source.label === b[i].label && source.prRepo === b[i].prRepo);
+  if (sources && OLD_DEFAULT_REVIEW_SOURCES.some((old) => same(sources, old))) return null;
+  return sources;
 }
 
 function sourceKey(source) {
@@ -2102,26 +2118,35 @@ function panel(title, children) {
   return el("section", { class: "panel" }, [el("h3", { text: title }), ...children]);
 }
 
+/* Sources are in priority order: show the first one with a report for this PR. A source
+   still being listed blocks the ones after it, so a lower-priority report never flashes up
+   first. Built from cached data only: the detail pane is rebuilt on every refresh. */
 function reviewPanel(pr) {
   const sources = reviewSourcesFor(pr);
   if (!sources.length) return null;
-  return panel("AI Review", sources.flatMap((source) => reviewBlock(pr, source, sources.length > 1)));
+  const failures = [];
+  for (const source of sources) {
+    const index = state.reviewIndex.get(sourceKey(source));
+    if (index?.error) failures.push(el("div", { class: "small" }, [
+      el("span", { class: "t-bad", text: `Could not check ${source.label} (${source.repo}): ${index.error} ` }),
+      el("button", { class: "link-btn", onclick: () => refreshReviewIndexes(true), text: "Retry" })
+    ]));
+    if (!index?.files) {
+      if (index?.error) continue;
+      return panel("AI Review", [el("div", { class: "muted", text: "Checking for AI reviews…" })]);
+    }
+    const file = index.files.get(pr.number);
+    if (file) return panel("AI Review", [...reviewBlock(pr, source, file, sources.length > 1), ...failures]);
+  }
+  const where = sources.flatMap((source, i) => [
+    i ? ", " : null,
+    el("a", { href: `https://github.com/${source.repo}/tree/HEAD/${encodePath(sourceDir(source))}`, target: "_blank", rel: "noopener", text: source.label })
+  ]);
+  return panel("AI Review", [el("div", { class: "muted" }, ["No AI review yet · reports come from ", ...where]), ...failures]);
 }
 
-/* Built from cached data only: the detail pane is rebuilt on every refresh. */
-function reviewBlock(pr, source, labelled) {
+function reviewBlock(pr, source, file, labelled) {
   const heading = labelled ? el("h4", { class: "review-source", text: source.label }) : null;
-  const index = state.reviewIndex.get(sourceKey(source));
-  const where = el("a", { href: `https://github.com/${source.repo}/tree/HEAD/${encodePath(sourceDir(source))}`, target: "_blank", rel: "noopener", text: source.repo });
-  const failed = index?.error ? el("div", { class: "small" }, [
-    el("span", { class: "t-bad", text: `Could not check ${source.repo}: ${index.error} ` }),
-    el("button", { class: "link-btn", onclick: () => refreshReviewIndexes(true), text: "Retry" })
-  ]) : null;
-  if (!index?.files) return [heading, failed || el("div", { class: "muted", text: "Checking for AI reviews…" })];
-
-  const file = index.files.get(pr.number);
-  if (!file) return [heading, el("div", { class: "muted" }, ["No AI review yet · reports come from ", where]), failed];
-
   loadReview(source, file);
   const doc = state.reviewDocs.get(file.sha);
   const links = el("div", { class: "btn-row" }, [
@@ -2136,7 +2161,7 @@ function reviewBlock(pr, source, labelled) {
     ])];
   }
   const review = doc.review;
-  return [heading, ...reviewFacts(pr, review), review.summary ? el("p", { class: "review-summary", text: review.summary }) : null, links, failed];
+  return [heading, ...reviewFacts(pr, review), review.summary ? el("p", { class: "review-summary", text: review.summary }) : null, links];
 }
 
 /* Verdict, age, and whether the PR moved on since the review. */
@@ -2665,7 +2690,7 @@ function openSettings() {
     el("label", { class: "field" }, ["Following", following]),
     el("p", { class: "muted small", text: "Their names are highlighted, and Add PRs gets a Following list." }),
     el("label", { class: "field" }, ["AI review reports", sources]),
-    el("p", { class: "muted small", text: "One source per line: Label | owner/repo | path with {number} in the file name | repo of the PRs it reviews (default: the default repository). Reports are read with your token and shown under AI Review in the PR detail." }),
+    el("p", { class: "muted small", text: "One source per line: Label | owner/repo | path with {number} in the file name | repo of the PRs it reviews (default: the default repository). Reports are read with your token and shown under AI Review in the PR detail. Order is priority: when several sources have a report for a PR, the first one is shown." }),
     el("div", { class: "field" }, [
       "Board backup",
       el("div", { class: "choices" }, [

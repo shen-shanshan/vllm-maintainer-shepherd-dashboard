@@ -29,7 +29,7 @@ Upstream only follows the operating system's light/dark setting. This fork puts 
 
 Each PR's detail pane gets an **AI Review** panel showing a review report written outside Pingboard. Pingboard is a static page and cannot run an agent, so the workflow is:
 
-1. Run a review skill locally — by default [`vllm-rocm-pr-review`](https://github.com/shen-shanshan/vllm-dev-skills/tree/master/skills/vllm-rocm-pr-review), a Claude Code skill that writes `outputs/pr-<number>-review.md`.
+1. Run a review skill locally — by default [`vllm-vit-cg-pr-review`](https://github.com/shen-shanshan/vllm-dev-skills/tree/master/skills/vllm-vit-cg-pr-review) (ViT / encoder CUDA graph PRs) or [`vllm-rocm-pr-review`](https://github.com/shen-shanshan/vllm-dev-skills/tree/master/skills/vllm-rocm-pr-review) (ROCm PRs), Claude Code skills that write `outputs/pr-<number>-review.md`.
 2. Push the report to its GitHub repository.
 3. Pingboard lists that directory with your token (once every 10 minutes, REST quota) and matches file names to the PRs on your board.
 
@@ -41,8 +41,11 @@ Sources are configurable in **Settings → AI review reports**, one per line:
 
 ```
 Label | owner/repo | path/with/{number}/in/the/file-name.md | repo of the PRs it reviews
+ViT CUDA graph review | shen-shanshan/vllm-dev-skills | skills/vllm-vit-cg-pr-review/outputs/pr-{number}-review.md | vllm-project/vllm
 ROCm review | shen-shanshan/vllm-dev-skills | skills/vllm-rocm-pr-review/outputs/pr-{number}-review.md | vllm-project/vllm
 ```
+
+**Order is priority.** When more than one source has a report for the same PR, the panel shows the first one (with its label) and `i` opens that one; by default a ViT CUDA graph review wins over a ROCm review. While a higher-priority source is still being listed the panel waits instead of briefly showing a lower-priority report. Boards whose saved sources are still the old ROCm-only default are upgraded to the new default list on load; customised lists are left alone.
 
 The report repository must be readable by your token. A private repository works too, but then only people whose token can read it see the reports.
 

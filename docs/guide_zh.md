@@ -205,7 +205,7 @@ PR 详情页里有一个 **AI Review** 面板，用来展示你在本地用 skil
 
 ### 工作流程
 
-1. 在本地用 Claude Code 运行 [`vllm-rocm-pr-review`](https://github.com/shen-shanshan/vllm-dev-skills/tree/master/skills/vllm-rocm-pr-review) skill，例如“review vllm PR 52921”。报告会写到 `skills/vllm-rocm-pr-review/outputs/pr-52921-review.md`。
+1. 在本地用 Claude Code 运行 review skill：ROCm 相关 PR 用 [`vllm-rocm-pr-review`](https://github.com/shen-shanshan/vllm-dev-skills/tree/master/skills/vllm-rocm-pr-review)（例如“review vllm PR 52921”，报告写到 `skills/vllm-rocm-pr-review/outputs/pr-52921-review.md`）；ViT / encoder CUDA graph 相关 PR 用 [`vllm-vit-cg-pr-review`](https://github.com/shen-shanshan/vllm-dev-skills/tree/master/skills/vllm-vit-cg-pr-review)（例如“review #38175 里 open 的 PR”，报告写到 `skills/vllm-vit-cg-pr-review/outputs/pr-<number>-review.md`）。
 2. 在 `vllm-dev-skills` 仓库里提交并推送这份报告：
 
    ```bash
@@ -220,11 +220,11 @@ PR 详情页里有一个 **AI Review** 面板，用来展示你在本地用 skil
 
 | 情况 | 显示 |
 |---|---|
-| 有报告 | 结论徽章（🔴 Block / ⚠️ Needs work / ✅ LGTM）、review 时间、报告第 1 节的总结，以及 **View full report**、**Open on GitHub ↗** 两个按钮 |
+| 有报告 | 结论徽章（🔴 Block / ⚠️ Needs work / ✅ LGTM）、review 时间、报告第 1 节的总结，以及 **View full report**、**Open on GitHub ↗** 两个按钮；配置了多个来源时还会标出这份报告来自哪个来源（按优先级取第一份） |
 | PR 在 review 之后又推了新 commit | 黄色提示：“PR has new commits since this review (reviewed `abc1234`, now `def5678`)” |
 | 报告 review 的就是最新 commit | 绿色提示：“Covers the latest commit.” |
 | 旧报告，没有 front matter | 结论从报告的“结论 (Verdict)”一节识别，并提示 “Reviewed commit unknown” |
-| 没有报告 | “No AI review yet”，附报告仓库的链接 |
+| 所有来源都没有报告 | “No AI review yet”，附各来源报告目录的链接 |
 | 读取失败 | 错误信息和 Retry 按钮 |
 
 ### 完整报告
@@ -256,11 +256,16 @@ skill: vllm-rocm-pr-review
 
 ```
 标签 | 报告所在仓库 | 报告路径（文件名里包含 {number}） | 这些报告针对哪个仓库的 PR
+ViT CUDA graph review | shen-shanshan/vllm-dev-skills | skills/vllm-vit-cg-pr-review/outputs/pr-{number}-review.md | vllm-project/vllm
 ROCm review | shen-shanshan/vllm-dev-skills | skills/vllm-rocm-pr-review/outputs/pr-{number}-review.md | vllm-project/vllm
 ```
 
+上面两行就是默认配置。
+
 - 第 4 个字段可以省略，省略时用 Settings 里的默认仓库。
-- 可以配置多个来源，比如再加一行接入 `vllm-pr-summary` 的 `pr-{number}-summary.md`。一个 PR 在多个来源里都有报告时，面板里会按来源分别显示。
+- 可以配置多个来源，比如再加一行接入 `vllm-pr-summary` 的 `pr-{number}-summary.md`。
+- **行的顺序就是优先级**：一个 PR 在多个来源里都有报告时，面板（和 `i` 打开的完整报告）只显示排在最前面的那份，并在面板里标出来源标签。默认 ViT CUDA graph review 排在 ROCm review 前面，所以同一个 PR 两边都有报告时显示 ViT CG 的那份。排在前面的来源还没列完目录时面板显示“Checking for AI reviews…”，不会先闪出低优先级的报告。
+- 旧版本保存的来源如果还是原来的默认值（只有 ROCm review 一行），升级后打开看板会自动换成新的默认两行；自己改过的来源列表不会被动。
 - 删光所有行就关闭这个功能。
 - 这个配置和其他偏好一起，按 GitHub 账号保存在浏览器的 `localStorage` 里。
 
