@@ -64,8 +64,9 @@ const THEMES = [
 const darkQuery = matchMedia("(prefers-color-scheme: dark)");
 
 /* AI review reports: Markdown files pushed to a GitHub repo, one per PR. `path` names the
-   file for a PR, with {number} in the file name; `prRepo` is the repo whose PRs they review.
-   Order is priority: a PR with reports in several sources shows the first one. */
+   file for a PR, with {number} in the file name; `prRepo` is the repo whose PRs they review,
+   so a PR only sees the sources of its own repo. Order is priority: a PR with reports in
+   several sources shows the first one. */
 const DEFAULT_REVIEW_SOURCES = [{
   label: "ViT CUDA graph review",
   repo: "shen-shanshan/vllm-dev-skills",
@@ -76,10 +77,15 @@ const DEFAULT_REVIEW_SOURCES = [{
   repo: "shen-shanshan/vllm-dev-skills",
   path: "skills/vllm-rocm-pr-review/outputs/pr-{number}-review.md",
   prRepo: "vllm-project/vllm"
+}, {
+  label: "amd-kernels review",
+  repo: "shen-shanshan/vllm-dev-skills",
+  path: "skills/amd-kernels-pr-review/outputs/pr-{number}-review.md",
+  prRepo: "Inferact/amd-kernels"
 }];
 /* Earlier default lists, as saved by Save in Settings; a saved list equal to one of them
    was never customised, so it is upgraded to the current defaults on load. */
-const OLD_DEFAULT_REVIEW_SOURCES = [DEFAULT_REVIEW_SOURCES.slice(1)];
+const OLD_DEFAULT_REVIEW_SOURCES = [DEFAULT_REVIEW_SOURCES.slice(1, 2), DEFAULT_REVIEW_SOURCES.slice(0, 2)];
 const REVIEW_VERDICTS = {
   block: { text: "🔴 Block", tone: "bad" },
   "needs-work": { text: "⚠️ Needs work", tone: "warn" },
@@ -786,9 +792,15 @@ function cleanSources(raw) {
 
 /* A saved list that is still an old default becomes the current default (null keeps it unset). */
 function upgradeSources(sources) {
-  const same = (a, b) => a.length === b.length && a.every((source, i) => sourceKey(source) === sourceKey(b[i]) && source.label === b[i].label && source.prRepo === b[i].prRepo);
+  const same = (a, b) => a.length === b.length && a.every((source, i) => sourceKey(source) === sourceKey(b[i]) && source.label === b[i].label && sameRepo(source.prRepo, b[i].prRepo));
   if (sources && OLD_DEFAULT_REVIEW_SOURCES.some((old) => same(sources, old))) return null;
   return sources;
+}
+
+/* GitHub owner and repo names are case-insensitive: a pin typed as inferact/amd-kernels
+   still matches a source for Inferact/amd-kernels. */
+function sameRepo(a, b) {
+  return a.toLowerCase() === b.toLowerCase();
 }
 
 function sourceKey(source) {
@@ -804,7 +816,7 @@ function encodePath(path) {
 }
 
 function reviewSourcesFor(pr) {
-  return state.prefs.reviewSources.filter((source) => source.prRepo === pr.repo);
+  return state.prefs.reviewSources.filter((source) => sameRepo(source.prRepo, pr.repo));
 }
 
 async function refreshReviewIndex(source) {
@@ -831,7 +843,7 @@ const reviewIndexInFlight = new Set();
 function refreshReviewIndexes(force = false) {
   for (const source of state.prefs.reviewSources) {
     const key = sourceKey(source);
-    if (reviewIndexInFlight.has(key) || !state.board.pins.some((pin) => pin.repo === source.prRepo)) continue;
+    if (reviewIndexInFlight.has(key) || !state.board.pins.some((pin) => sameRepo(pin.repo, source.prRepo))) continue;
     if (!force && Date.now() - (state.reviewIndex.get(key)?.at || 0) <= BASELINE_TTL_MS) continue;
     reviewIndexInFlight.add(key);
     refreshReviewIndex(source).finally(() => {

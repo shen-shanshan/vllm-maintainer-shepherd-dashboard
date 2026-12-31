@@ -7,6 +7,12 @@
 
 ---
 
+## 2026-12-31
+
+- **新功能**：AI Review 新增默认报告来源 `amd-kernels review`（`shen-shanshan/vllm-dev-skills` 中 `skills/amd-kernels-pr-review/outputs/pr-{number}-review.md`，只用于 `Inferact/amd-kernels` 的 PR），`Inferact/amd-kernels` 的 PR 只显示 `amd-kernels-pr-review` 生成的报告；报告来源按 PR 所在仓库匹配时改为不区分大小写，手动添加成 `inferact/amd-kernels#109` 的 PR 也能匹配。
+  - 兼容旧偏好：保存的报告来源如果还是之前的默认值（只有 ROCm review，或 ViT CG review + ROCm review），加载时自动升级为新的默认列表；自定义过的列表保持不变。新增 fixture `v3-review-sources-prev-default.json`，并更新 `v3-review-sources-old-default.json` 的期望值。
+  - 涉及文件：`app.js`、`tests/fixtures/v3-review-sources-prev-default.json`、`tests/fixtures/v3-review-sources-old-default.json`、`README.md`、`docs/guide_zh.md`
+
 ## 2026-11-26
 
 - **新功能**：AI Review 新增默认报告来源 `vllm-vit-cg-pr-review`（`shen-shanshan/vllm-dev-skills` 中 `skills/vllm-vit-cg-pr-review/outputs/pr-{number}-review.md`，review ViT / encoder CUDA graph 相关 PR），并让报告来源按顺序决定优先级：同一个 PR 在多个来源都有报告时，面板和 `i` 只展示排在最前面的那份（默认 ViT CG review 优先于 ROCm review），面板标题下标出来源；排在前面的来源还在加载时先显示加载中，不会先闪出低优先级报告；所有来源都没有报告时列出全部来源。

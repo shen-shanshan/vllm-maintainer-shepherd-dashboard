@@ -1,5 +1,5 @@
 {
-  "description": "Review sources saved as the old ROCm-only default are upgraded to the current defaults (ViT CG first).",
+  "description": "Review sources saved as the old ROCm-only default are upgraded to the current defaults (ViT CG first, then ROCm, then amd-kernels).",
   "login": "pingboard-tester",
   "localStorage": {
     "pingboard.githubToken": "test-token",
@@ -60,6 +60,12 @@
           "repo": "shen-shanshan/vllm-dev-skills",
           "path": "skills/vllm-rocm-pr-review/outputs/pr-{number}-review.md",
           "prRepo": "vllm-project/vllm"
+        },
+        {
+          "label": "amd-kernels review",
+          "repo": "shen-shanshan/vllm-dev-skills",
+          "path": "skills/amd-kernels-pr-review/outputs/pr-{number}-review.md",
+          "prRepo": "Inferact/amd-kernels"
         }
       ]
     }

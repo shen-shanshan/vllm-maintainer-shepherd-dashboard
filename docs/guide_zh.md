@@ -205,7 +205,7 @@ PR 详情页里有一个 **AI Review** 面板，用来展示你在本地用 skil
 
 ### 工作流程
 
-1. 在本地用 Claude Code 运行 review skill：ROCm 相关 PR 用 [`vllm-rocm-pr-review`](https://github.com/shen-shanshan/vllm-dev-skills/tree/master/skills/vllm-rocm-pr-review)（例如“review vllm PR 52921”，报告写到 `skills/vllm-rocm-pr-review/outputs/pr-52921-review.md`）；ViT / encoder CUDA graph 相关 PR 用 [`vllm-vit-cg-pr-review`](https://github.com/shen-shanshan/vllm-dev-skills/tree/master/skills/vllm-vit-cg-pr-review)（例如“review #38175 里 open 的 PR”，报告写到 `skills/vllm-vit-cg-pr-review/outputs/pr-<number>-review.md`）。
+1. 在本地用 Claude Code 运行 review skill：ROCm 相关 PR 用 [`vllm-rocm-pr-review`](https://github.com/shen-shanshan/vllm-dev-skills/tree/master/skills/vllm-rocm-pr-review)（例如“review vllm PR 52921”，报告写到 `skills/vllm-rocm-pr-review/outputs/pr-52921-review.md`）；ViT / encoder CUDA graph 相关 PR 用 [`vllm-vit-cg-pr-review`](https://github.com/shen-shanshan/vllm-dev-skills/tree/master/skills/vllm-vit-cg-pr-review)（例如“review #38175 里 open 的 PR”，报告写到 `skills/vllm-vit-cg-pr-review/outputs/pr-<number>-review.md`）；`Inferact/amd-kernels` 的 PR 用 [`amd-kernels-pr-review`](https://github.com/shen-shanshan/vllm-dev-skills/tree/master/skills/amd-kernels-pr-review)（例如“review amd-kernels PR 109”，报告写到 `skills/amd-kernels-pr-review/outputs/pr-109-review.md`）。
 2. 在 `vllm-dev-skills` 仓库里提交并推送这份报告：
 
    ```bash
@@ -215,6 +215,10 @@ PR 详情页里有一个 **AI Review** 面板，用来展示你在本地用 skil
    ```
 
 3. 在 Pingboard 里点开这个 PR，AI Review 面板就会显示报告。dashboard 每 10 分钟重新列一次报告目录；想马上看到，点顶栏的 **Refresh**。
+
+### 不同仓库用不同的报告来源
+
+每个报告来源都标明它 review 的是哪个仓库的 PR（设置里每行的最后一项）。一个 PR 只会去它自己仓库的来源里找报告：`vllm-project/vllm` 的 PR 用 ViT CG review 和 ROCm review，`Inferact/amd-kernels` 的 PR 只用 amd-kernels review。两个仓库里编号相同的 PR 不会串用对方的报告。仓库名比较时不区分大小写。
 
 ### 面板上显示什么
 
@@ -258,14 +262,16 @@ skill: vllm-rocm-pr-review
 标签 | 报告所在仓库 | 报告路径（文件名里包含 {number}） | 这些报告针对哪个仓库的 PR
 ViT CUDA graph review | shen-shanshan/vllm-dev-skills | skills/vllm-vit-cg-pr-review/outputs/pr-{number}-review.md | vllm-project/vllm
 ROCm review | shen-shanshan/vllm-dev-skills | skills/vllm-rocm-pr-review/outputs/pr-{number}-review.md | vllm-project/vllm
+amd-kernels review | shen-shanshan/vllm-dev-skills | skills/amd-kernels-pr-review/outputs/pr-{number}-review.md | Inferact/amd-kernels
 ```
 
-上面两行就是默认配置。
+上面三行就是默认配置。
 
 - 第 4 个字段可以省略，省略时用 Settings 里的默认仓库。
 - 可以配置多个来源，比如再加一行接入 `vllm-pr-summary` 的 `pr-{number}-summary.md`。
 - **行的顺序就是优先级**：一个 PR 在多个来源里都有报告时，面板（和 `i` 打开的完整报告）只显示排在最前面的那份，并在面板里标出来源标签。默认 ViT CUDA graph review 排在 ROCm review 前面，所以同一个 PR 两边都有报告时显示 ViT CG 的那份。排在前面的来源还没列完目录时面板显示“Checking for AI reviews…”，不会先闪出低优先级的报告。
-- 旧版本保存的来源如果还是原来的默认值（只有 ROCm review 一行），升级后打开看板会自动换成新的默认两行；自己改过的来源列表不会被动。
+- 优先级只在同一个仓库的来源之间比较：`Inferact/amd-kernels` 的 PR 只看 amd-kernels review 这一行。
+- 旧版本保存的来源如果还是之前的默认值（只有 ROCm review 一行，或 ViT CG + ROCm 两行），升级后打开看板会自动换成新的默认三行；自己改过的来源列表不会被动。
 - 删光所有行就关闭这个功能。
 - 这个配置和其他偏好一起，按 GitHub 账号保存在浏览器的 `localStorage` 里。
 
